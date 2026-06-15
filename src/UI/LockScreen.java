@@ -12,21 +12,30 @@ public class LockScreen extends JFrame {
     private JPasswordField passwordField;
     private JButton unlockBtn;
     private JLabel errorLabel;
+    private JCheckBox showPasswordCheck;
     private static final String MASTER = "admin123"; // placeholder
+    private static final char ECHO_CHAR = '●';
 
     public LockScreen() {
         setTitle("VAULT — Gestor de Palavras-passe");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setUndecorated(true);
-        setSize(1920, 1080);
+
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        setSize(screen);
         setLocationRelativeTo(null);
         setBackground(Theme.BG_DARK);
 
         setContentPane(buildContent());
+
+        SwingUtilities.invokeLater(() -> passwordField.requestFocusInWindow());
     }
 
-    private JPanel buildContent() {
-        JPanel root = new JPanel(new BorderLayout()) {
+    private JLayeredPane buildContent() {
+        JLayeredPane layered = new JLayeredPane();
+
+        // ---- Camada de fundo: ocupa SEMPRE o ecrã todo e centra o card ----
+        JPanel background = new JPanel(new GridBagLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -37,145 +46,219 @@ public class LockScreen extends JFrame {
                 g2.setPaint(gp);
                 g2.fillRect(0, 0, getWidth(), getHeight());
                 // Subtle grid
-                g2.setColor(new Color(255,255,255, 6));
+                g2.setColor(new Color(255, 255, 255, 6));
                 for (int x = 0; x < getWidth(); x += 30)
                     g2.drawLine(x, 0, x, getHeight());
                 for (int y = 0; y < getHeight(); y += 30)
                     g2.drawLine(0, y, getWidth(), y);
-                // Glow circle behind lock icon
+                // Glow circle behind lock icon (centrado no ecrã)
                 RadialGradientPaint rp = new RadialGradientPaint(
-                        new Point2D.Float(getWidth()/2f, 200),
-                        160,
+                        new Point2D.Float(getWidth() / 2f, getHeight() / 2f - 220),
+                        260,
                         new float[]{0f, 1f},
-                        new Color[]{new Color(0,210,180,30), new Color(0,210,180,0)}
+                        new Color[]{new Color(0, 210, 180, 35), new Color(0, 210, 180, 0)}
                 );
                 g2.setPaint(rp);
                 g2.fillRect(0, 0, getWidth(), getHeight());
                 g2.dispose();
             }
         };
-        root.setOpaque(false);
+        background.setOpaque(false);
+        // GridBagLayout sem constraints especiais => centra na célula (0,0)
+        // que ocupa todo o espaço disponível.
+        background.add(buildCard(), new GridBagConstraints());
 
-        // Close + drag
+        // ---- Camada da frente: barra superior sobreposta, não afeta o centro ----
         JPanel titleBar = buildTitleBar();
-        root.add(titleBar, BorderLayout.NORTH);
+        titleBar.setOpaque(false);
 
-        // Center form
-        JPanel center = new JPanel();
-        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
-        center.setOpaque(false);
-        center.setBorder(new EmptyBorder(20, 60, 40, 60));
+        layered.setLayout(new LayerLayout());
+        layered.add(background, Integer.valueOf(0));
+        layered.add(titleBar, Integer.valueOf(1));
+        layered.putClientProperty("background", background);
+        layered.putClientProperty("titleBar", titleBar);
 
-        // Lock icon (drawn)
+        return layered;
+    }
+
+    /**
+     * LayoutManager simples: a camada de fundo ocupa todo o espaço;
+     * a barra de título fica fixa no topo com altura própria.
+     */
+    private static class LayerLayout implements LayoutManager {
+        @Override public void addLayoutComponent(String name, Component comp) {}
+        @Override public void removeLayoutComponent(Component comp) {}
+        @Override public Dimension preferredLayoutSize(Container parent) { return parent.getSize(); }
+        @Override public Dimension minimumLayoutSize(Container parent) { return parent.getSize(); }
+
+        @Override
+        public void layoutContainer(Container parent) {
+            int w = parent.getWidth();
+            int h = parent.getHeight();
+            for (Component c : parent.getComponents()) {
+                if (c == ((JLayeredPane) parent).getClientProperty("titleBar")) {
+                    int barHeight = c.getPreferredSize().height;
+                    c.setBounds(0, 0, w, Math.max(barHeight, 56));
+                } else {
+                    c.setBounds(0, 0, w, h);
+                }
+            }
+        }
+    }
+
+    private JPanel buildTitleBar() {
+        JPanel bar = new JPanel(new BorderLayout());
+        bar.setOpaque(false);
+        bar.setBorder(new EmptyBorder(16, 24, 0, 24));
+
+        JLabel brand = new JLabel("VAULT");
+        brand.setFont(Theme.FONT_LABEL.deriveFont(Font.BOLD, 15f));
+        brand.setForeground(Theme.TEXT_MUTED);
+        bar.add(brand, BorderLayout.WEST);
+
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        right.setOpaque(false);
+        JButton close = buildCircleButton("✕", Theme.DANGER);
+        close.addActionListener(e -> System.exit(0));
+        right.add(close);
+        bar.add(right, BorderLayout.EAST);
+
+        return bar;
+    }
+
+    /**
+     * Card central com largura fixa, para que o formulário não se estique
+     * por todo o ecrã e mantenha boa legibilidade em qualquer resolução.
+     */
+    private JPanel buildCard() {
+        JPanel card = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(Theme.BG_CARD);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+                g2.setColor(Theme.BORDER);
+                g2.setStroke(new BasicStroke(1.5f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 24, 24);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        card.setOpaque(false);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(new EmptyBorder(56, 72, 56, 72));
+        card.setPreferredSize(new Dimension(660, 760));
+        card.setMaximumSize(new Dimension(660, 760));
+
+        // Lock icon (maior)
         JPanel lockIcon = buildLockIcon();
         lockIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
-        center.add(lockIcon);
-        center.add(Box.createVerticalStrut(24));
+        card.add(lockIcon);
+        card.add(Box.createVerticalStrut(28));
 
         // Title
         JLabel title = new JLabel("VAULT");
-        title.setFont(Theme.FONT_TITLE);
+        title.setFont(Theme.FONT_TITLE.deriveFont(Font.BOLD, 52f));
         title.setForeground(Theme.TEXT_PRIMARY);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
-        center.add(title);
-        center.add(Box.createVerticalStrut(6));
+        card.add(title);
+        card.add(Box.createVerticalStrut(10));
 
         JLabel sub = new JLabel("Gestor de Palavras-passe Seguro");
-        sub.setFont(Theme.FONT_SUBTITLE);
+        sub.setFont(Theme.FONT_SUBTITLE.deriveFont(18f));
         sub.setForeground(Theme.TEXT_SECONDARY);
         sub.setAlignmentX(Component.CENTER_ALIGNMENT);
-        center.add(sub);
-        center.add(Box.createVerticalStrut(44));
+        card.add(sub);
+        card.add(Box.createVerticalStrut(50));
 
         // Label
         JLabel pwLabel = new JLabel("PALAVRA-PASSE MESTRA");
-        pwLabel.setFont(Theme.FONT_LABEL);
+        pwLabel.setFont(Theme.FONT_LABEL.deriveFont(Font.BOLD, 14f));
         pwLabel.setForeground(Theme.ACCENT);
         pwLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        center.add(pwLabel);
-        center.add(Box.createVerticalStrut(8));
+        card.add(pwLabel);
+        card.add(Box.createVerticalStrut(10));
 
-        // Password field
+        // Password field (maior)
         passwordField = new JPasswordField();
-        passwordField.setFont(Theme.FONT_INPUT);
+        passwordField.setFont(Theme.FONT_INPUT.deriveFont(22f));
         passwordField.setForeground(Theme.TEXT_PRIMARY);
         passwordField.setCaretColor(Theme.ACCENT);
         passwordField.setBackground(Theme.BG_INPUT);
         passwordField.setBorder(BorderFactory.createCompoundBorder(
-                new RoundedBorder(8, Theme.BORDER, 1),
-                new EmptyBorder(12, 16, 12, 16)
+                new RoundedBorder(10, Theme.BORDER, 1),
+                new EmptyBorder(14, 18, 14, 18)
         ));
-        passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
-        passwordField.setEchoChar('●');
+        passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        passwordField.setPreferredSize(new Dimension(Integer.MAX_VALUE, 60));
+        passwordField.setEchoChar(ECHO_CHAR);
         passwordField.setAlignmentX(Component.LEFT_ALIGNMENT);
         styleInputFocus(passwordField);
-        center.add(passwordField);
-        center.add(Box.createVerticalStrut(8));
+        card.add(passwordField);
+        card.add(Box.createVerticalStrut(10));
 
-        // Error label
+        // Toggle "Mostrar palavra-passe"
+        showPasswordCheck = new JCheckBox("Mostrar palavra-passe");
+        showPasswordCheck.setFont(Theme.FONT_BODY.deriveFont(14f));
+        showPasswordCheck.setForeground(Theme.TEXT_SECONDARY);
+        showPasswordCheck.setOpaque(false);
+        showPasswordCheck.setFocusPainted(false);
+        showPasswordCheck.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        showPasswordCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
+        showPasswordCheck.addActionListener(e ->
+                passwordField.setEchoChar(showPasswordCheck.isSelected() ? (char) 0 : ECHO_CHAR));
+        card.add(showPasswordCheck);
+        card.add(Box.createVerticalStrut(16));
+
+        // Error label (com espaço reservado fixo para não "saltar" o layout)
         errorLabel = new JLabel(" ");
-        errorLabel.setFont(Theme.FONT_BODY);
+        errorLabel.setFont(Theme.FONT_BODY.deriveFont(15f));
         errorLabel.setForeground(Theme.DANGER);
         errorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        center.add(errorLabel);
-        center.add(Box.createVerticalStrut(20));
+        errorLabel.setPreferredSize(new Dimension(Integer.MAX_VALUE, 24));
+        card.add(errorLabel);
+        card.add(Box.createVerticalStrut(24));
 
-        // Unlock button
-        unlockBtn = buildAccentButton("  DESBLOQUEAR COFRE  ");
+        // Unlock button (maior, largura total do card)
+        unlockBtn = buildAccentButton("DESBLOQUEAR COFRE");
         unlockBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        center.add(unlockBtn);
-        center.add(Box.createVerticalStrut(20));
-
-        // Hint
-        JLabel hint = new JLabel("Palavra-passe de demo: admin123");
-        hint.setFont(Theme.FONT_SUBTITLE);
-        hint.setForeground(Theme.TEXT_MUTED);
-        hint.setAlignmentX(Component.CENTER_ALIGNMENT);
-        center.add(hint);
-
-        root.add(center, BorderLayout.CENTER);
+        unlockBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        unlockBtn.setPreferredSize(new Dimension(Integer.MAX_VALUE, 60));
+        card.add(unlockBtn);
+        card.add(Box.createVerticalStrut(24));
 
         // Actions
         unlockBtn.addActionListener(e -> attemptUnlock());
         passwordField.addActionListener(e -> attemptUnlock());
 
-        return root;
-    }
-
-    private JPanel buildTitleBar() {
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 8));
-        bar.setOpaque(false);
-
-        JButton close = buildCircleButton("✕", Theme.DANGER);
-        close.addActionListener(e -> System.exit(0));
-        bar.add(close);
-        return bar;
+        return card;
     }
 
     private JPanel buildLockIcon() {
         return new JPanel() {
-            { setPreferredSize(new Dimension(80, 90)); setOpaque(false); }
+            { setPreferredSize(new Dimension(120, 132)); setOpaque(false); }
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int cx = getWidth()/2;
+                int cx = getWidth() / 2;
                 // Shackle arc
                 g2.setColor(Theme.ACCENT);
-                g2.setStroke(new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g2.drawArc(cx - 18, 4, 36, 36, 0, 180);
+                g2.setStroke(new BasicStroke(6, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.drawArc(cx - 27, 6, 54, 54, 0, 180);
                 // Body
-                RoundRectangle2D body = new RoundRectangle2D.Float(cx - 24, 34, 48, 40, 10, 10);
+                RoundRectangle2D body = new RoundRectangle2D.Float(cx - 36, 51, 72, 60, 14, 14);
                 g2.setColor(Theme.BG_CARD);
                 g2.fill(body);
                 g2.setColor(Theme.ACCENT);
-                g2.setStroke(new BasicStroke(2));
+                g2.setStroke(new BasicStroke(3));
                 g2.draw(body);
                 // Keyhole
                 g2.setColor(Theme.ACCENT);
-                g2.fillOval(cx - 7, 46, 14, 14);
+                g2.fillOval(cx - 10, 69, 20, 20);
                 g2.setColor(Theme.BG_CARD);
-                g2.fillRect(cx - 4, 55, 8, 10);
+                g2.fillRect(cx - 6, 82, 12, 15);
                 g2.dispose();
             }
         };
@@ -211,14 +294,14 @@ public class LockScreen extends JFrame {
         f.addFocusListener(new FocusAdapter() {
             public void focusGained(FocusEvent e) {
                 f.setBorder(BorderFactory.createCompoundBorder(
-                        new RoundedBorder(8, Theme.BORDER_FOCUS, 2),
-                        new EmptyBorder(12, 16, 12, 16)
+                        new RoundedBorder(10, Theme.BORDER_FOCUS, 2),
+                        new EmptyBorder(14, 18, 14, 18)
                 ));
             }
             public void focusLost(FocusEvent e) {
                 f.setBorder(BorderFactory.createCompoundBorder(
-                        new RoundedBorder(8, Theme.BORDER, 1),
-                        new EmptyBorder(12, 16, 12, 16)
+                        new RoundedBorder(10, Theme.BORDER, 1),
+                        new EmptyBorder(14, 18, 14, 18)
                 ));
             }
         });
@@ -237,9 +320,9 @@ public class LockScreen extends JFrame {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 Color c = hover ? Theme.ACCENT : Theme.ACCENT_DIM;
                 g2.setColor(c);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
                 g2.setColor(Theme.BG_DARK);
-                g2.setFont(Theme.FONT_LABEL);
+                g2.setFont(Theme.FONT_LABEL.deriveFont(Font.BOLD, 16f));
                 FontMetrics fm = g2.getFontMetrics();
                 int tx = (getWidth() - fm.stringWidth(getText())) / 2;
                 int ty = (getHeight() + fm.getAscent() - fm.getDescent()) / 2;
@@ -247,8 +330,8 @@ public class LockScreen extends JFrame {
                 g2.dispose();
             }
         };
-        btn.setFont(Theme.FONT_LABEL);
-        btn.setPreferredSize(new Dimension(280, 48));
+        btn.setFont(Theme.FONT_LABEL.deriveFont(Font.BOLD, 16f));
+        btn.setPreferredSize(new Dimension(280, 60));
         btn.setBorderPainted(false);
         btn.setContentAreaFilled(false);
         btn.setFocusPainted(false);
@@ -269,21 +352,21 @@ public class LockScreen extends JFrame {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 if (hover) {
                     g2.setColor(col);
-                    g2.fillOval(0,0,getWidth(),getHeight());
+                    g2.fillOval(0, 0, getWidth(), getHeight());
                     g2.setColor(Color.WHITE);
                 } else {
-                    g2.setColor(new Color(col.getRed(),col.getGreen(),col.getBlue(),60));
-                    g2.fillOval(0,0,getWidth(),getHeight());
+                    g2.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 60));
+                    g2.fillOval(0, 0, getWidth(), getHeight());
                     g2.setColor(col);
                 }
-                g2.setFont(new Font("Dialog", Font.BOLD, 11));
+                g2.setFont(new Font("Dialog", Font.BOLD, 14));
                 FontMetrics fm = g2.getFontMetrics();
-                g2.drawString(getText(), (getWidth()-fm.stringWidth(getText()))/2,
-                        (getHeight()+fm.getAscent()-fm.getDescent())/2);
+                g2.drawString(getText(), (getWidth() - fm.stringWidth(getText())) / 2,
+                        (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
                 g2.dispose();
             }
         };
-        btn.setPreferredSize(new Dimension(22, 22));
+        btn.setPreferredSize(new Dimension(34, 34));
         btn.setBorderPainted(false);
         btn.setContentAreaFilled(false);
         btn.setFocusPainted(false);

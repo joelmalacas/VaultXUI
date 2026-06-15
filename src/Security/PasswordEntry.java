@@ -60,7 +60,7 @@ public class PasswordEntry {
     }
 
     public String getStrengthLabel() {
-        String[] label = {"fraca", "Razoavel", "Boa", "Forte", "Muito Forte"};
+        String[] label = {"fraca", "Razoável", "Boa", "Forte", "Muito Forte"};
 
         return label[getPasswordStrength()];
     }

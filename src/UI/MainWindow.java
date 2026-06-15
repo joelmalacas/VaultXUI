@@ -26,8 +26,9 @@ public class MainWindow extends JFrame {
         setTitle("VAULT");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setUndecorated(true);
-        setSize(1100, 700);
-        setMinimumSize(new Dimension(1920, 1080));
+
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        setSize(screen);
         setLocationRelativeTo(null);
 
         seedData();
@@ -61,15 +62,15 @@ public class MainWindow extends JFrame {
 
         // Main layout: sidebar | list | detail
         JSplitPane split1 = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, buildSidebar(), buildCenterPanel());
-        split1.setDividerSize(1);
-        split1.setDividerLocation(200);
+        split1.setDividerSize(2);
+        split1.setDividerLocation(300);
         split1.setBorder(null);
         split1.setBackground(Theme.BORDER);
 
         detailPanel = buildDetailPlaceholder();
         JSplitPane split2 = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, split1, detailPanel);
-        split2.setDividerSize(1);
-        split2.setDividerLocation(680);
+        split2.setDividerSize(2);
+        split2.setDividerLocation((int) (getWidth() * 0.60));
         split2.setBorder(null);
         split2.setBackground(Theme.BORDER);
 
@@ -82,16 +83,16 @@ public class MainWindow extends JFrame {
         JPanel bar = new JPanel(new BorderLayout());
         bar.setBackground(Theme.BG_PANEL);
         bar.setBorder(BorderFactory.createMatteBorder(0,0,1,0, Theme.BORDER));
-        bar.setPreferredSize(new Dimension(0, 42));
+        bar.setPreferredSize(new Dimension(0, 64));
 
         // Logo
-        JLabel logo = new JLabel("  ■ VAULT");
-        logo.setFont(new Font("Courier New", Font.BOLD, 14));
+        JLabel logo = new JLabel("   ■ VAULT");
+        logo.setFont(new Font("Courier New", Font.BOLD, 30));
         logo.setForeground(Theme.ACCENT);
         bar.add(logo, BorderLayout.WEST);
 
         // Window controls
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 13));
         controls.setOpaque(false);
         JButton min  = LockScreen.buildCircleButton("─", Theme.WARN);
         JButton close= LockScreen.buildCircleButton("✕", Theme.DANGER);
@@ -99,6 +100,7 @@ public class MainWindow extends JFrame {
         close.addActionListener(e -> System.exit(0));
         controls.add(min);
         controls.add(close);
+        controls.setBorder(new EmptyBorder(0,0,0,18));
         bar.add(controls, BorderLayout.EAST);
 
         // Drag
@@ -123,26 +125,26 @@ public class MainWindow extends JFrame {
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
         side.setBackground(Theme.BG_PANEL);
         side.setBorder(BorderFactory.createMatteBorder(0,0,0,1, Theme.BORDER));
-        side.setPreferredSize(new Dimension(200, 0));
+        side.setPreferredSize(new Dimension(300, 0));
 
-        side.add(Box.createVerticalStrut(16));
+        side.add(Box.createVerticalStrut(24));
 
         // Add entry button
         JButton addBtn = buildSidebarActionBtn("+ Nova Entrada");
         addBtn.addActionListener(e -> openEntryDialog(null));
         side.add(addBtn);
-        side.add(Box.createVerticalStrut(20));
+        side.add(Box.createVerticalStrut(32));
 
         // Section label
         side.add(sideLabel("CATEGORIAS"));
-        side.add(Box.createVerticalStrut(6));
+        side.add(Box.createVerticalStrut(12));
 
         String[] cats = {"Todas", "Email", "Trabalho", "Desenvolvimento", "Financeiro", "Social", "Entretenimento"};
         String[] icons = {"◈", "✉", "💼", "</>" , "₿", "◎", "▶"};
         for (int i = 0; i < cats.length; i++) {
             String cat = cats[i];
             String icon = icons[i];
-            JButton btn = buildCatButton(icon + "  " + cat, cat.equals("Todas"));
+            JButton btn = buildCatButton(icon + "   " + cat, cat.equals("Todas"));
             btn.addActionListener(e -> {
                 currentCategory = cat;
                 filterEntries(searchField.getText());
@@ -160,17 +162,17 @@ public class MainWindow extends JFrame {
         JButton lockBtn = buildSidebarActionBtn("⬤  Bloquear");
         lockBtn.addActionListener(e -> { dispose(); new LockScreen().setVisible(true); });
         side.add(lockBtn);
-        side.add(Box.createVerticalStrut(12));
+        side.add(Box.createVerticalStrut(30));
 
         return side;
     }
 
     private JLabel sideLabel(String text) {
-        JLabel l = new JLabel("  " + text);
-        l.setFont(new Font("Courier New", Font.BOLD, 9));
+        JLabel l = new JLabel("   " + text);
+        l.setFont(new Font("Courier New", Font.BOLD, 30));
         l.setForeground(Theme.TEXT_MUTED);
         l.setAlignmentX(Component.LEFT_ALIGNMENT);
-        l.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+        l.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
         return l;
     }
 
@@ -184,18 +186,18 @@ public class MainWindow extends JFrame {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2=(Graphics2D)g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-                if(hover){g2.setColor(Theme.ACCENT);g2.fillRoundRect(8,2,getWidth()-16,getHeight()-4,8,8);}
+                if(hover){g2.setColor(Theme.ACCENT);g2.fillRoundRect(12,3,getWidth()-24,getHeight()-6,12,12);}
                 g2.setColor(hover?Theme.BG_DARK:Theme.ACCENT);
-                g2.setFont(new Font("Courier New",Font.BOLD,11));
+                g2.setFont(new Font("Courier New",Font.BOLD,15));
                 FontMetrics fm=g2.getFontMetrics();
                 g2.drawString(getText(),(getWidth()-fm.stringWidth(getText()))/2,
                         (getHeight()+fm.getAscent()-fm.getDescent())/2);
                 g2.dispose();
             }
         };
-        btn.setFont(new Font("Courier New",Font.BOLD,11));
-        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        btn.setPreferredSize(new Dimension(180, 36));
+        btn.setFont(new Font("Courier New",Font.BOLD,15));
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 54));
+        btn.setPreferredSize(new Dimension(264, 54));
         btn.setAlignmentX(Component.CENTER_ALIGNMENT);
         btn.setBorderPainted(false);btn.setContentAreaFilled(false);btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -204,7 +206,7 @@ public class MainWindow extends JFrame {
 
     private final Map<String, Boolean> catHover = new HashMap<>();
     private JButton buildCatButton(String text, boolean selected) {
-        String rawCat = text.substring(3).trim(); // strip icon
+        String rawCat = text.substring(4).trim(); // strip icon
         JButton btn = new JButton(text) {
             boolean hover = false;
             { addMouseListener(new MouseAdapter(){
@@ -217,22 +219,22 @@ public class MainWindow extends JFrame {
                 boolean active = currentCategory.equals(rawCat);
                 if(active){
                     g2.setColor(Theme.ACCENT_GLOW);
-                    g2.fillRoundRect(6,1,getWidth()-12,getHeight()-2,6,6);
+                    g2.fillRoundRect(8,1,getWidth()-16,getHeight()-2,8,8);
                     g2.setColor(Theme.ACCENT);
-                    g2.fillRoundRect(4,getHeight()/2-10,3,20,2,2);
+                    g2.fillRoundRect(5,getHeight()/2-13,4,26,2,2);
                 } else if(hover){
                     g2.setColor(new Color(255,255,255,12));
-                    g2.fillRoundRect(6,1,getWidth()-12,getHeight()-2,6,6);
+                    g2.fillRoundRect(8,1,getWidth()-16,getHeight()-2,8,8);
                 }
                 g2.setColor(active?Theme.ACCENT:hover?Theme.TEXT_PRIMARY:Theme.TEXT_SECONDARY);
-                g2.setFont(Theme.FONT_BODY);
-                g2.drawString(getText(), 18, (getHeight()+g2.getFontMetrics().getAscent()-g2.getFontMetrics().getDescent())/2);
+                g2.setFont(Theme.FONT_BODY.deriveFont(16f));
+                g2.drawString(getText(), 24, (getHeight()+g2.getFontMetrics().getAscent()-g2.getFontMetrics().getDescent())/2);
                 g2.dispose();
             }
         };
-        btn.setFont(Theme.FONT_BODY);
-        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        btn.setPreferredSize(new Dimension(180, 32));
+        btn.setFont(Theme.FONT_BODY.deriveFont(16f));
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+        btn.setPreferredSize(new Dimension(264, 48));
         btn.setAlignmentX(Component.LEFT_ALIGNMENT);
         btn.setBorderPainted(false);btn.setContentAreaFilled(false);btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -249,17 +251,17 @@ public class MainWindow extends JFrame {
         searchBar.setBackground(Theme.BG_PANEL);
         searchBar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0,0,1,0,Theme.BORDER),
-                new EmptyBorder(8,12,8,12)
+                new EmptyBorder(16,20,16,20)
         ));
 
         searchField = new JTextField();
-        searchField.setFont(Theme.FONT_INPUT);
+        searchField.setFont(Theme.FONT_INPUT.deriveFont(18f));
         searchField.setForeground(Theme.TEXT_PRIMARY);
         searchField.setBackground(Theme.BG_INPUT);
         searchField.setCaretColor(Theme.ACCENT);
         searchField.setBorder(BorderFactory.createCompoundBorder(
-                new RoundedBorder(6, Theme.BORDER, 1),
-                new EmptyBorder(8,12,8,12)
+                new RoundedBorder(8, Theme.BORDER, 1),
+                new EmptyBorder(14,18,14,18)
         ));
         searchField.putClientProperty("JTextField.placeholderText","Pesquisar...");
         // Custom placeholder
@@ -271,14 +273,14 @@ public class MainWindow extends JFrame {
                     searchField.setText("");searchField.setForeground(Theme.TEXT_PRIMARY);
                 }
                 searchField.setBorder(BorderFactory.createCompoundBorder(
-                        new RoundedBorder(6,Theme.BORDER_FOCUS,2),new EmptyBorder(8,12,8,12)));
+                        new RoundedBorder(8,Theme.BORDER_FOCUS,2),new EmptyBorder(14,18,14,18)));
             }
             public void focusLost(FocusEvent e){
                 if(searchField.getText().isEmpty()){
                     searchField.setText("Pesquisar entradas...");searchField.setForeground(Theme.TEXT_MUTED);
                 }
                 searchField.setBorder(BorderFactory.createCompoundBorder(
-                        new RoundedBorder(6,Theme.BORDER,1),new EmptyBorder(8,12,8,12)));
+                        new RoundedBorder(8,Theme.BORDER,1),new EmptyBorder(14,18,14,18)));
             }
         });
         searchField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
@@ -294,9 +296,9 @@ public class MainWindow extends JFrame {
 
         // Count label
         countLabel = new JLabel("0 entradas");
-        countLabel.setFont(Theme.FONT_LABEL);
+        countLabel.setFont(Theme.FONT_LABEL.deriveFont(16f));
         countLabel.setForeground(Theme.TEXT_MUTED);
-        countLabel.setBorder(new EmptyBorder(0,10,0,0));
+        countLabel.setBorder(new EmptyBorder(0,18,0,0));
         searchBar.add(countLabel, BorderLayout.EAST);
 
         panel.add(searchBar, BorderLayout.NORTH);
@@ -307,8 +309,8 @@ public class MainWindow extends JFrame {
         entryList.setBackground(Theme.BG_DARK);
         entryList.setSelectionBackground(new Color(0,0,0,0));
         entryList.setSelectionForeground(Theme.TEXT_PRIMARY);
-        entryList.setFixedCellHeight(72);
-        entryList.setBorder(new EmptyBorder(4,6,4,6));
+        entryList.setFixedCellHeight(112);
+        entryList.setBorder(new EmptyBorder(8,12,8,12));
         entryList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && entryList.getSelectedValue() != null) {
                 selectedEntry = entryList.getSelectedValue();
@@ -320,6 +322,7 @@ public class MainWindow extends JFrame {
         scroll.setBorder(null);
         scroll.getViewport().setBackground(Theme.BG_DARK);
         scroll.getVerticalScrollBar().setUI(new DarkScrollBarUI());
+        scroll.getVerticalScrollBar().setUnitIncrement(28);
         panel.add(scroll, BorderLayout.CENTER);
 
         return panel;
@@ -331,7 +334,7 @@ public class MainWindow extends JFrame {
         p.setBackground(Theme.BG_PANEL);
         p.setBorder(BorderFactory.createMatteBorder(0,1,0,0,Theme.BORDER));
         JLabel l = new JLabel("Selecione uma entrada");
-        l.setFont(Theme.FONT_SUBTITLE);
+        l.setFont(Theme.FONT_SUBTITLE.deriveFont(30f));
         l.setForeground(Theme.TEXT_MUTED);
         p.add(l);
         return p;
@@ -348,32 +351,32 @@ public class MainWindow extends JFrame {
         header.setBackground(Theme.BG_PANEL);
         header.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0,0,1,0,Theme.BORDER),
-                new EmptyBorder(20,24,16,24)
+                new EmptyBorder(32,36,26,36)
         ));
 
         JPanel titleRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         titleRow.setOpaque(false);
 
         // Avatar
-        JPanel avatar = buildAvatar(entry, 44);
+        JPanel avatar = buildAvatar(entry, 80);
         titleRow.add(avatar);
-        titleRow.add(Box.createHorizontalStrut(14));
+        titleRow.add(Box.createHorizontalStrut(20));
 
         JPanel nameBox = new JPanel();
         nameBox.setLayout(new BoxLayout(nameBox, BoxLayout.Y_AXIS));
         nameBox.setOpaque(false);
         JLabel nameLabel = new JLabel(entry.getService());
-        nameLabel.setFont(new Font("Courier New", Font.BOLD, 18));
+        nameLabel.setFont(new Font("Courier New", Font.BOLD, 30));
         nameLabel.setForeground(Theme.TEXT_PRIMARY);
         JLabel catBadge = buildCategoryBadge(entry.getCategory());
         nameBox.add(nameLabel);
-        nameBox.add(Box.createVerticalStrut(4));
+        nameBox.add(Box.createVerticalStrut(8));
         nameBox.add(catBadge);
         titleRow.add(nameBox);
         header.add(titleRow, BorderLayout.WEST);
 
         // Buttons
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
         btns.setOpaque(false);
         JButton editBtn  = buildIconButton("✎ Editar",   Theme.ACCENT);
         JButton delBtn   = buildIconButton("✕ Apagar",   Theme.DANGER);
@@ -388,7 +391,7 @@ public class MainWindow extends JFrame {
         JPanel fields = new JPanel();
         fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
         fields.setBackground(Theme.BG_PANEL);
-        fields.setBorder(new EmptyBorder(20, 24, 20, 24));
+        fields.setBorder(new EmptyBorder(32, 36, 32, 36));
 
         addDetailField(fields, "NOME DE UTILIZADOR", entry.getUsername(), false);
         addDetailField(fields, "EMAIL",               entry.getEmail(),    false);
@@ -400,6 +403,7 @@ public class MainWindow extends JFrame {
         sc.setBorder(null);
         sc.getViewport().setBackground(Theme.BG_PANEL);
         sc.getVerticalScrollBar().setUI(new DarkScrollBarUI());
+        sc.getVerticalScrollBar().setUnitIncrement(28);
         detailPanel.add(sc, BorderLayout.CENTER);
 
         detailPanel.revalidate();
@@ -408,22 +412,22 @@ public class MainWindow extends JFrame {
 
     private void addDetailField(JPanel parent, String label, String value, boolean secret) {
         JLabel lbl = new JLabel(label);
-        lbl.setFont(Theme.FONT_LABEL);
+        lbl.setFont(Theme.FONT_LABEL.deriveFont(Font.BOLD, 15f));
         lbl.setForeground(Theme.ACCENT);
         lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
         parent.add(lbl);
-        parent.add(Box.createVerticalStrut(6));
+        parent.add(Box.createVerticalStrut(10));
 
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(Theme.BG_INPUT);
         row.setBorder(BorderFactory.createCompoundBorder(
-                new RoundedBorder(6, Theme.BORDER, 1),
-                new EmptyBorder(10, 14, 10, 14)
+                new RoundedBorder(10, Theme.BORDER, 1),
+                new EmptyBorder(16, 20, 16, 20)
         ));
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
 
         JLabel val = new JLabel(value == null || value.isEmpty() ? "—" : value);
-        val.setFont(Theme.FONT_MONO);
+        val.setFont(Theme.FONT_MONO.deriveFont(18f));
         val.setForeground(value==null||value.isEmpty() ? Theme.TEXT_MUTED : Theme.TEXT_PRIMARY);
         row.add(val, BorderLayout.CENTER);
 
@@ -439,32 +443,32 @@ public class MainWindow extends JFrame {
         row.add(copy, BorderLayout.EAST);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         parent.add(row);
-        parent.add(Box.createVerticalStrut(14));
+        parent.add(Box.createVerticalStrut(22));
     }
 
     private void addPasswordField(JPanel parent, PasswordEntry entry) {
         JLabel lbl = new JLabel("PALAVRA-PASSE");
-        lbl.setFont(Theme.FONT_LABEL);
+        lbl.setFont(Theme.FONT_LABEL.deriveFont(Font.BOLD, 15f));
         lbl.setForeground(Theme.ACCENT);
         lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
         parent.add(lbl);
-        parent.add(Box.createVerticalStrut(6));
+        parent.add(Box.createVerticalStrut(10));
 
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(Theme.BG_INPUT);
         row.setBorder(BorderFactory.createCompoundBorder(
-                new RoundedBorder(6, Theme.BORDER, 1),
-                new EmptyBorder(10, 14, 10, 10)
+                new RoundedBorder(10, Theme.BORDER, 1),
+                new EmptyBorder(16, 20, 16, 16)
         ));
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
 
         String masked = "●".repeat(Math.min(entry.getPassword().length(), 16));
         JLabel val = new JLabel(masked);
-        val.setFont(Theme.FONT_MONO);
+        val.setFont(Theme.FONT_MONO.deriveFont(18f));
         val.setForeground(Theme.TEXT_PRIMARY);
         row.add(val, BorderLayout.CENTER);
 
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         btnRow.setOpaque(false);
 
         JButton show = buildTinyButton("Mostrar");
@@ -490,17 +494,17 @@ public class MainWindow extends JFrame {
         row.add(btnRow, BorderLayout.EAST);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         parent.add(row);
-        parent.add(Box.createVerticalStrut(10));
+        parent.add(Box.createVerticalStrut(18));
     }
 
     private void addStrengthBar(JPanel parent, PasswordEntry entry) {
         int str = entry.getPasswordStrength();
-        JPanel bar = new JPanel(new BorderLayout(8,0));
+        JPanel bar = new JPanel(new BorderLayout(12,0));
         bar.setOpaque(false);
-        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         bar.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel segments = new JPanel(new GridLayout(1, 5, 3, 0));
+        JPanel segments = new JPanel(new GridLayout(1, 5, 5, 0));
         segments.setOpaque(false);
         for (int i = 0; i < 5; i++) {
             int fi = i;
@@ -509,49 +513,52 @@ public class MainWindow extends JFrame {
                     Graphics2D g2=(Graphics2D)g.create();
                     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                     g2.setColor(fi <= str ? Theme.STRENGTH_COLORS[str] : Theme.BORDER);
-                    g2.fillRoundRect(0,0,getWidth(),getHeight(),4,4);
+                    g2.fillRoundRect(0,0,getWidth(),getHeight(),6,6);
                     g2.dispose();
                 }
             };
-            seg.setPreferredSize(new Dimension(0, 6));
+            seg.setPreferredSize(new Dimension(0, 10));
             segments.add(seg);
         }
 
         JLabel stLbl = new JLabel(entry.getStrengthLabel());
-        stLbl.setFont(Theme.FONT_LABEL);
+        stLbl.setFont(Theme.FONT_LABEL.deriveFont(15f));
         stLbl.setForeground(Theme.STRENGTH_COLORS[str]);
 
         bar.add(segments, BorderLayout.CENTER);
         bar.add(stLbl, BorderLayout.EAST);
         parent.add(bar);
-        parent.add(Box.createVerticalStrut(14));
+        parent.add(Box.createVerticalStrut(22));
     }
 
     // ─── Entry dialog (create/edit) ────────────────────────────────────────────
     private void openEntryDialog(PasswordEntry existing) {
         JDialog dlg = new JDialog(this, existing == null ? "Nova Entrada" : "Editar Entrada", true);
         dlg.setUndecorated(true);
-        dlg.setSize(500, 560);
+        dlg.setSize(720, 780);
         dlg.setLocationRelativeTo(this);
 
         JPanel root = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics g) {
-                g.setColor(Theme.BG_CARD);
-                g.fillRoundRect(0,0,getWidth(),getHeight(),16,16);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(Theme.BG_CARD);
+                g2.fillRoundRect(0,0,getWidth(),getHeight(),20,20);
+                g2.dispose();
             }
         };
         root.setOpaque(false);
-        root.setBorder(new RoundedBorder(16, Theme.BORDER, 1));
+        root.setBorder(new RoundedBorder(20, Theme.BORDER, 1));
 
         // Header
         JPanel hdr = new JPanel(new BorderLayout());
         hdr.setOpaque(false);
         hdr.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0,0,1,0,Theme.BORDER),
-                new EmptyBorder(16,20,14,16)
+                new EmptyBorder(24,30,22,24)
         ));
         JLabel title = new JLabel(existing == null ? "Nova Entrada" : "Editar: " + existing.getService());
-        title.setFont(new Font("Courier New",Font.BOLD,15));
+        title.setFont(new Font("Courier New",Font.BOLD,30));
         title.setForeground(Theme.TEXT_PRIMARY);
         hdr.add(title, BorderLayout.WEST);
         JButton xBtn = LockScreen.buildCircleButton("✕", Theme.DANGER);
@@ -563,7 +570,7 @@ public class MainWindow extends JFrame {
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.setOpaque(false);
-        form.setBorder(new EmptyBorder(16,24,16,24));
+        form.setBorder(new EmptyBorder(26,34,26,34));
 
         String[] labels = {"SERVIÇO", "NOME DE UTILIZADOR", "EMAIL", "URL", "PALAVRA-PASSE"};
         String[] defaults = {
@@ -577,44 +584,44 @@ public class MainWindow extends JFrame {
 
         for (int i = 0; i < labels.length; i++) {
             JLabel lbl = new JLabel(labels[i]);
-            lbl.setFont(Theme.FONT_LABEL);
+            lbl.setFont(Theme.FONT_LABEL.deriveFont(Font.BOLD, 30f));
             lbl.setForeground(Theme.ACCENT);
             lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
             form.add(lbl);
-            form.add(Box.createVerticalStrut(5));
+            form.add(Box.createVerticalStrut(8));
 
             JTextField tf = i == 4 ? new JPasswordField(defaults[i]) : new JTextField(defaults[i]);
-            tf.setFont(Theme.FONT_INPUT);
+            tf.setFont(Theme.FONT_INPUT.deriveFont(30f));
             tf.setForeground(Theme.TEXT_PRIMARY);
             tf.setBackground(Theme.BG_INPUT);
             tf.setCaretColor(Theme.ACCENT);
             tf.setBorder(BorderFactory.createCompoundBorder(
-                    new RoundedBorder(6, Theme.BORDER, 1),
-                    new EmptyBorder(10, 12, 10, 12)
+                    new RoundedBorder(10, Theme.BORDER, 1),
+                    new EmptyBorder(14, 16, 14, 16)
             ));
-            tf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+            tf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
             tf.setAlignmentX(Component.LEFT_ALIGNMENT);
             if (i == 4) {
                 ((JPasswordField)tf).setEchoChar('●');
             }
             fields[i] = tf;
             form.add(tf);
-            form.add(Box.createVerticalStrut(10));
+            form.add(Box.createVerticalStrut(16));
         }
 
         // Category
         JLabel catLbl = new JLabel("CATEGORIA");
-        catLbl.setFont(Theme.FONT_LABEL); catLbl.setForeground(Theme.ACCENT);
+        catLbl.setFont(Theme.FONT_LABEL.deriveFont(Font.BOLD, 15f)); catLbl.setForeground(Theme.ACCENT);
         catLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
         form.add(catLbl);
-        form.add(Box.createVerticalStrut(5));
+        form.add(Box.createVerticalStrut(8));
 
         String[] catOptions = {"Email","Trabalho","Desenvolvimento","Financeiro","Social","Entretenimento","Outro"};
         JComboBox<String> catBox = new JComboBox<>(catOptions);
-        catBox.setFont(Theme.FONT_INPUT);
+        catBox.setFont(Theme.FONT_INPUT.deriveFont(30f));
         catBox.setBackground(Theme.BG_INPUT);
         catBox.setForeground(Theme.TEXT_PRIMARY);
-        catBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        catBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
         catBox.setAlignmentX(Component.LEFT_ALIGNMENT);
         if (existing != null) catBox.setSelectedItem(existing.getCategory());
         form.add(catBox);
@@ -625,7 +632,7 @@ public class MainWindow extends JFrame {
         root.add(sc, BorderLayout.CENTER);
 
         // Footer
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 12));
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 18));
         footer.setOpaque(false);
         footer.setBorder(BorderFactory.createMatteBorder(1,0,0,0,Theme.BORDER));
 
@@ -712,10 +719,10 @@ public class MainWindow extends JFrame {
                 Graphics2D g2=(Graphics2D)g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(new Color(c.getRed(),c.getGreen(),c.getBlue(),40));
-                g2.fillRoundRect(0,0,size,size,10,10);
+                g2.fillRoundRect(0,0,size,size,14,14);
                 g2.setColor(c);
-                g2.setStroke(new BasicStroke(1.5f));
-                g2.drawRoundRect(0,0,size-1,size-1,10,10);
+                g2.setStroke(new BasicStroke(2f));
+                g2.drawRoundRect(0,0,size-1,size-1,14,14);
                 g2.setFont(new Font("Courier New",Font.BOLD,(int)(size*0.4)));
                 FontMetrics fm=g2.getFontMetrics();
                 String init=e.getInicial();
@@ -726,25 +733,26 @@ public class MainWindow extends JFrame {
     }
 
     private JLabel buildCategoryBadge(String cat) {
-        JLabel l = new JLabel(" " + cat + " ") {
+        JLabel l = new JLabel("  " + cat + "  ") {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2=(Graphics2D)g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(new Color(0,210,180,25));
-                g2.fillRoundRect(0,0,getWidth(),getHeight(),8,8);
+                g2.fillRoundRect(0,0,getWidth(),getHeight(),10,10);
                 g2.setColor(Theme.ACCENT_DIM);
                 g2.setStroke(new BasicStroke(1));
-                g2.drawRoundRect(0,0,getWidth()-1,getHeight()-1,8,8);
+                g2.drawRoundRect(0,0,getWidth()-1,getHeight()-1,10,10);
                 g2.setColor(Theme.ACCENT);
                 g2.setFont(getFont());
                 FontMetrics fm=g2.getFontMetrics();
-                g2.drawString(getText(),2,(getHeight()+fm.getAscent()-fm.getDescent())/2);
+                g2.drawString(getText(),4,(getHeight()+fm.getAscent()-fm.getDescent())/2);
                 g2.dispose();
             }
         };
-        l.setFont(new Font("Courier New",Font.PLAIN,10));
+        l.setFont(new Font("Courier New",Font.PLAIN,14));
         l.setForeground(Theme.ACCENT);
         l.setOpaque(false);
+        l.setPreferredSize(new Dimension(l.getPreferredSize().width, 28));
         return l;
     }
 
@@ -759,17 +767,17 @@ public class MainWindow extends JFrame {
                 Graphics2D g2=(Graphics2D)g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 if(hov){g2.setColor(new Color(col.getRed(),col.getGreen(),col.getBlue(),30));
-                    g2.fillRoundRect(0,0,getWidth(),getHeight(),6,6);}
+                    g2.fillRoundRect(0,0,getWidth(),getHeight(),10,10);}
                 g2.setColor(col);
-                g2.setFont(Theme.FONT_LABEL);
+                g2.setFont(Theme.FONT_LABEL.deriveFont(16f));
                 FontMetrics fm=g2.getFontMetrics();
                 g2.drawString(getText(),(getWidth()-fm.stringWidth(getText()))/2,
                         (getHeight()+fm.getAscent()-fm.getDescent())/2);
                 g2.dispose();
             }
         };
-        btn.setFont(Theme.FONT_LABEL);
-        btn.setPreferredSize(new Dimension(Math.max(90,text.length()*8), 34));
+        btn.setFont(Theme.FONT_LABEL.deriveFont(16f));
+        btn.setPreferredSize(new Dimension(Math.max(130,text.length()*13), 52));
         btn.setBorderPainted(false);btn.setContentAreaFilled(false);btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return btn;
@@ -787,17 +795,17 @@ public class MainWindow extends JFrame {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 Color c = hov?Theme.ACCENT:Theme.TEXT_SECONDARY;
                 g2.setColor(new Color(c.getRed(),c.getGreen(),c.getBlue(),20));
-                g2.fillRoundRect(0,0,getWidth(),getHeight(),4,4);
+                g2.fillRoundRect(0,0,getWidth(),getHeight(),8,8);
                 g2.setColor(c);
-                g2.setFont(new Font("Courier New",Font.BOLD,9));
+                g2.setFont(new Font("Courier New",Font.BOLD,13));
                 FontMetrics fm=g2.getFontMetrics();
                 g2.drawString(getText(),(getWidth()-fm.stringWidth(getText()))/2,
                         (getHeight()+fm.getAscent()-fm.getDescent())/2);
                 g2.dispose();
             }
         };
-        btn.setFont(new Font("Courier New",Font.BOLD,9));
-        btn.setPreferredSize(new Dimension(60,22));
+        btn.setFont(new Font("Courier New",Font.BOLD,13));
+        btn.setPreferredSize(new Dimension(92,38));
         btn.setBorderPainted(false);btn.setContentAreaFilled(false);btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return btn;
